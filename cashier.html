@@ -398,8 +398,8 @@ input[type=range]{accent-color:var(--orange)}
 
   <div class="field">
     <label>كود الحماية (Token)</label>
-    <input type="text" id="inpToken" placeholder="سايبه فاضي لو مفيش">
-    <div class="help">لو السيرفر متشغّل بـ DASHBOARD_TOKEN، حط نفس الكود هنا. بيمنع أي حد يلاقي لينك الداشبورد من إنه يقبل أو يرفض أوردرات.</div>
+    <input type="text" id="inpToken" placeholder="الكود اللي بيطلع في نافذة السيرفر أول تشغيل">
+    <div class="help">السيرفر بيولّد كود حماية أول تشغيل وبيطبعه في النافذة السوداء (أو في data/security.json). حط نفس الكود هنا. من غيره الشاشة مش هتقرأ الأوردرات ومحدش هيقدر يقبل أو يرفض من بره. لو حاطط DASHBOARD_TOKEN في البيئة، استخدم الكود ده بدلًا منه.</div>
   </div>
 
   <button class="btn" id="btnSaveSettings">حفظ</button>

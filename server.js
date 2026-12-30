@@ -16,18 +16,42 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT || 8080);
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
-const TOKEN = process.env.DASHBOARD_TOKEN || ''; // لو متحدد، لازم يتقري في الهيدر X-Lolo-Token
+const SEC_FILE = path.join(DATA_DIR, 'security.json');
+/* كود الحماية. لو مش متحدد في البيئة بيتولّد أول تشغيل وبيتحفظ في data/security.json.
+   مفيش حالة «مفيش توكن»: الداشبورد مقفول دايمًا على أي حد مش معاه الكود. */
+let TOKEN = process.env.DASHBOARD_TOKEN || '';
 const KEEP_ORDERS = 300;
 
 /* ------------------------------- store ---------------------------------- */
 
 let state = { orders: [], seq: 0 };
 let saveTimer = null;
+
+/* كود الحماية: من البيئة لو موجود، وإلا من data/security.json، وإلا بيتولّد ويتحفظ. */
+function loadSecurity() {
+  if (TOKEN) return;
+  try {
+    const o = JSON.parse(fs.readFileSync(SEC_FILE, 'utf8'));
+    if (o && typeof o.token === 'string' && o.token) { TOKEN = o.token; return; }
+  } catch (e) { if (e.code !== 'ENOENT') console.error('مش قادر أقرا security.json:', e.message); }
+  TOKEN = crypto.randomBytes(24).toString('hex');
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SEC_FILE, JSON.stringify({ token: TOKEN }, null, 1), { mode: 0o600 });
+  } catch (e) { console.error('مش قادر أحفظ security.json:', e.message); }
+}
+
+/* كل طلبات الداشبورد (الأوردرات وبيانات العملاء والتعديل) بتحتاج الكود ده. */
+function tokenOk(req, u) {
+  const given = req.headers['x-lolo-token'] || (u && u.searchParams.get('token')) || '';
+  return !!TOKEN && given === TOKEN;
+}
 
 function loadState() {
   try {
@@ -247,9 +271,16 @@ const MIME = {
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/cashier.html';
-  let full = path.join(ROOT, path.normalize(rel).replace(/^([/\\])+/, ''));
+  /* الفحص على المسار بعد التطبيع: كده /x/../data/orders.json أو /./data/orders.json
+     مش بيعدّوا على إنهم ملفات عادية. وبيتشاف بحروف صغيرة عشان ويندوز مش بيفرّق
+     بين DATA و data. مجلد data فيه أوردرات العملاء وبياناتهم. */
+  const norm = path.normalize(rel).replace(/\\/g, '/');
+  const lower = norm.toLowerCase();
+  if (lower === '/data' || lower.startsWith('/data/') || lower.indexOf('data/') === 0) {
+    return json(res, 403, { error: 'forbidden' });
+  }
+  let full = path.join(ROOT, norm.replace(/^([/\\])+/, ''));
   if (!full.startsWith(ROOT)) return json(res, 403, { error: 'forbidden' });
-  if (rel.startsWith('/data/')) return json(res, 403, { error: 'forbidden' });
 
   fs.stat(full, (err, st) => {
     // مجلد من غير سلاش في الآخر؟ نحوّله لسلاش
@@ -307,6 +338,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/health') return json(res, 200, { ok: true, time: new Date().toISOString() });
 
     if (p === '/api/state') {
+      if (!tokenOk(req, u)) return json(res, 401, { error: 'token' });
       return json(res, 200, {
         serverTime: new Date().toISOString(),
         stats: stats(),
@@ -315,8 +347,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/stream') {
-      const given = req.headers['x-lolo-token'] || u.searchParams.get('token') || '';
-      if (TOKEN && given !== TOKEN) return json(res, 401, { error: 'token' });
+      if (!tokenOk(req, u)) return json(res, 401, { error: 'token' });
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-store, no-transform',
@@ -347,6 +378,7 @@ const server = http.createServer(async (req, res) => {
 
     /* ---------- demo order (زرار في الداشبورد للتجربة) ---------- */
     if (p === '/api/demo-order' && method === 'POST') {
+      if (!tokenOk(req, u)) return json(res, 401, { error: 'token' });
       const order = buildOrder(demoOrder(), { source: 'demo' });
       state.orders.push(order);
       saveState();
@@ -373,7 +405,7 @@ const server = http.createServer(async (req, res) => {
     /* ---------- accept / reject / ready ---------- */
     const m = p.match(/^\/api\/orders\/([^/]+)\/(accept|reject|ready)$/);
     if (m && method === 'POST') {
-      if (TOKEN && req.headers['x-lolo-token'] !== TOKEN) return json(res, 401, { error: 'token' });
+      if (!tokenOk(req, u)) return json(res, 401, { error: 'token' });
       const order = state.orders.find((o) => o.id === m[1]);
       if (!order) return json(res, 404, { error: 'الأوردر مش موجود' });
       const body = await readBody(req).catch(() => ({}));
@@ -415,6 +447,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 loadState();
+loadSecurity();
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     console.error('البورت ' + PORT + ' مشغول. شغّل السيرفر على بورت تاني، مثال:  PORT=8081 node server.js');
@@ -428,5 +461,6 @@ server.listen(PORT, () => {
   console.log('لولو داشبورد الكاشير شغال:');
   console.log('  http://localhost:' + PORT + '/');
   lan.forEach((ip) => console.log('  http://' + ip + ':' + PORT + '/   (من جهاز تاني على نفس الشبكة)'));
-  if (TOKEN) console.log('  التوكن مفعّل (DASHBOARD_TOKEN).');
+  if (TOKEN) console.log('  كود الحماية (Token): ' + TOKEN);
+  console.log('  حطه في الداشبورد: الإعدادات ← كود الحماية، عشان الشاشة تقرأ الأوردرات وتقبلها.');
 });

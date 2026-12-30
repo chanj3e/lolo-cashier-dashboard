@@ -1035,7 +1035,7 @@
     applyLockState();
 
     // لو الصفحة اتفتحت والسيرفر شغال، نعرض الحالة حتى قبل ما يبدأ الاستقبال
-    fetch((apiBase() || '') + '/api/state').then(function (r) { return r.json(); }).then(function (d) {
+    api('/api/state').then(function (d) {
       mergeOrders(d.orders || []);
       if (d.stats) ST.stats = d.stats;
       render();
