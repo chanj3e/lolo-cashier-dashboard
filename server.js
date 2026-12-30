@@ -134,10 +134,6 @@ function nextNumber() {
   return max + 1;
 }
 
-function publicOrder(o) {
-  return o;
-}
-
 function stats() {
   const today = dayKey();
   const todays = state.orders.filter((o) => o.dayKey === today);

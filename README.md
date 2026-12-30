@@ -21,7 +21,8 @@ Built for a real restaurant running on one Windows PC next to a 58 mm thermal pr
 5. Pending orders live on the server, so closing the page or rebooting the PC doesn't lose them —
    they come back and ring again on the next shift.
 
-Extras: password screen lock, optional shared token for the public API, 58/80 mm paper sizes,
+Extras: password screen lock, a shared token required on every dashboard API call (generated on
+first run and printed once in the server console, or set `DASHBOARD_TOKEN`), 58/80 mm paper sizes,
 test order and test receipt buttons, daily counters.
 
 ---
