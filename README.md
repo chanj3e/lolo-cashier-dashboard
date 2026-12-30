@@ -71,16 +71,32 @@ and opens the dashboard in Chrome app mode with `--kiosk-printing` (prints witho
 ## Layout
 
 ```
-cashier.html          the cashier screen (lock screen, queue, settings drawer)
-app.js                all client logic: SSE, ring, decisions, receipt builder, printing
-server.js             HTTP server: static files, order API, SSE stream, JSON persistence
-order-status.html     customer-facing order status page
-menu-data.js          demo menu data (fictional items and prices, no photos)
+server.js             entry point: loads the saved orders and the token, starts the server
+src/                  the server, one job per file
+site/                 everything the browser gets
+docs/                 the JSON contract with the website
+scripts/              extract-menu.mjs, which regenerates site/menu-data.js
 start-dashboard.bat   one-click launcher for Windows
-site-integration.md   the JSON contract + the snippet that posts orders from the site
 README.ar.md          the Arabic operations guide (printer setup, tunnel hosting)
-scripts/extract-menu.mjs  regenerates menu-data.js from a built site file
-lolo-app/             drop-in folder served at /lolo-app/ (for the customer app)
+```
+
+```
+site/cashier.html     the cashier screen (lock screen, queue, settings drawer)
+site/app.js           all client logic: SSE, ring, decisions, receipt builder, printing
+site/order-status.html  customer-facing order status page
+site/menu-data.js     demo menu data (fictional items and prices, no photos)
+```
+
+```
+src/config.js         paths and environment values
+src/router.js         every endpoint, in the order it is tried, then static files
+src/http.js           JSON responses and request bodies
+src/static-files.js   files from site/, with data/ refused
+src/security.js       the shared dashboard token
+src/events.js         the live stream to connected dashboards
+src/orders.js         what an order is, how it is priced, the day totals
+src/text.js           trimming text that comes from the browser
+src/log.js            the one place the server prints
 ```
 
 ### API
@@ -115,7 +131,7 @@ dashboard re-syncs from `/api/state` on load, so a crashed tab or a reboot doesn
 
 ## About the data
 
-`menu-data.js` here is a **demo dataset** — fictional items and prices, no photos. In production the
+`site/menu-data.js` here is a **demo dataset** — fictional items and prices, no photos. In production the
 file is generated from the restaurant's site build:
 
 ```bash

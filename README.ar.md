@@ -17,13 +17,14 @@
 
 | الملف | إيه ده |
 |---|---|
-| `cashier.html` | شاشة الكاشير: شاشة القفل، زرار الاستقبال، الأقسام، الإعدادات |
-| `app.js` | الاتصال بالسيرفر، الرنة، القبول/الرفض/جاهز، بناء الريسيت والطباعة |
-| `menu-data.js` | `window.LOLO_CONFIG` + `window.LOLO_MENU` مأخوذين حرفيًا من `lolo-order-trial-v31.html` (١١٢ صنف، نفس الأسعار). مستخدمين كمرجع للأسماء والأسعار لو أوردر وصل ناقص |
-| `server.js` | السيرفر: استقبال الأوردرات، بث لايف للداشبورد، القبول/الرفض/جاهز، حفظ في `data/orders.json` |
-| `order-status.html` | صفحة حالة الأوردر للعميل (بتقرأ الحالة من السيرفر كل ٥ ثواني) |
+| `site/cashier.html` | شاشة الكاشير: شاشة القفل، زرار الاستقبال، الأقسام، الإعدادات |
+| `site/app.js` | الاتصال بالسيرفر، الرنة، القبول/الرفض/جاهز، بناء الريسيت والطباعة |
+| `site/menu-data.js` | `window.LOLO_CONFIG` + `window.LOLO_MENU` مأخوذين حرفيًا من `lolo-order-trial-v31.html` (١١٢ صنف، نفس الأسعار). مستخدمين كمرجع للأسماء والأسعار لو أوردر وصل ناقص |
+| `server.js` | نقطة التشغيل: بيقرا الأوردرات المحفوظة والتوكن ويشغّل السيرفر |
+| `src/` | كود السيرفر، ملف لكل شغلة: `router.js` للـendpoints، `orders.js` للأوردر وحسابه، `static-files.js` لملفات `site/`، `security.js` للتوكن، `events.js` للبث، `http.js`, `text.js`, `log.js`, `config.js` |
+| `site/order-status.html` | صفحة حالة الأوردر للعميل (بتقرأ الحالة من السيرفر كل ٥ ثواني) |
 | `start-dashboard.bat` | تشغيل بضغطة واحدة على ويندوز |
-| `site-integration.md` | الكود اللي بيتضاف للموقع + شكل الأوردر |
+| `docs/site-integration.md` | الكود اللي بيتضاف للموقع + شكل الأوردر |
 
 ---
 
@@ -94,15 +95,15 @@ node server.js
 - أي ملف جواه (js / css / صور / `manifest.webmanifest`) بيتخدم بنوعه الصح
 - `POST /api/orders` شغال من نفس الـorigin لأي مسار، والتطبيق يقدر يستخدمه من غير أي إعداد إضافي
 
-يعني حط ملفات التطبيق في مجلد `lolo-app` جوه فولدر الداشبورد وخلاص — مفيش أي إعداد تاني.
-المجلد موجود بالفعل وفيه `README.txt` بيقول نفس الكلام. لو فتحت `/lolo-app/` قبل ما تحط
+يعني حط ملفات التطبيق في مجلد `site/lolo-app` جوه المشروع وخلاص — مفيش أي إعداد تاني.
+(تطبيق العميل نفسه في ريبو `lolo-ordering-app`.) لو فتحت `/lolo-app/` قبل ما تحط
 `index.html` هتلاقي رسالة بتقولك تحطه.
 
 ---
 
 ## الربط بالموقع
 
-التفاصيل والكود في `site-integration.md`. باختصار: الموقع يبعت الأوردر JSON على
+التفاصيل والكود في `docs/site-integration.md`. باختصار: الموقع يبعت الأوردر JSON على
 `POST https://<لينك النفق>/api/orders`، والسيرفر بيرجع `number` (رقم الأوردر) و`statusPage` (لينك حالة
 الأوردر للعميل).
 
@@ -155,7 +156,7 @@ node server.js
    - Service: **Type = HTTP**, **URL = `localhost:8080`**
    - Save.
 5. استنى دقيقة وجرّب من الموبايل: `https://dash.example.com/api/health` → لازم يرجع `{"ok":true}`.
-6. حط `https://dash.example.com` في الموقع (`DASH_URL` في `site-integration.md`).
+6. حط `https://dash.example.com` في الموقع (`DASH_URL` في `docs/site-integration.md`).
 
 **تشغيل تلقائي:** خدمة ويندوز اللي في خطوة ٣ بتقوم مع الجهاز لوحدها. (لو مشيت على طريقة النفق
 المحلي locally-managed بدل دي: حط `config.yml` في `%USERPROFILE%\.cloudflared\` وفيه `tunnel:` و

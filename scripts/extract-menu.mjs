@@ -17,7 +17,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [, , input, output = resolve(here, '..', 'menu-data.js')] = process.argv;
+const [, , input, output = resolve(here, '..', 'site', 'menu-data.js')] = process.argv;
 
 if (!input) {
   console.error('usage: node scripts/extract-menu.mjs path/to/site-build.html [out.js]');
